@@ -282,3 +282,16 @@ def test_flag_on_without_the_package_refuses_to_start(monkeypatch):
         importlib.reload(main)
     monkeypatch.setattr(settings, "pii_shield", False)
     importlib.reload(main)  # leave the module in a sane state for later tests
+
+
+def test_shield_on_redacts_identifiers_typed_in_devanagari_digits(gw):
+    if not gw.on:
+        pytest.skip("on-mode check")
+    from pii_shield.detectors.verhoeff import verhoeff_check_digit
+
+    aadhaar = "29876543210" + verhoeff_check_digit("29876543210")
+    raw = aadhaar.translate(str.maketrans("0123456789", "०१२३४५६७८९"))
+    r = chat(gw, f"aadhaar {raw}")
+    sent = gw.fake.seen[-1][-1]["content"]
+    assert raw not in sent and "[AADHAAR_1]" in sent
+    assert r.json()["choices"][0]["message"]["content"] == f"You said: aadhaar {raw}"
