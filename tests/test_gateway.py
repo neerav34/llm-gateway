@@ -74,6 +74,8 @@ def gw(request, monkeypatch):
     on = request.param == "on"
     if on and not HAS_SHIELD:
         pytest.skip("shield not integrated yet")
+    if on:
+        pytest.importorskip("pii_shield")
     if HAS_SHIELD:
         monkeypatch.setattr(settings, "pii_shield", on)
     import app.main as main
@@ -264,3 +266,19 @@ def test_shield_on_request_without_pii_is_a_noop(gw):
     r = chat(gw, "nothing sensitive here")
     assert gw.fake.seen[-1][-1]["content"] == "nothing sensitive here"
     assert r.headers["x-pii-shield-redactions"] == "0"
+
+
+def test_flag_on_without_the_package_refuses_to_start(monkeypatch):
+    """Fail closed: never silently run without protection when it was asked for."""
+    if not HAS_SHIELD:
+        pytest.skip("shield not integrated yet")
+    import sys
+
+    monkeypatch.setattr(settings, "pii_shield", True)
+    monkeypatch.setitem(sys.modules, "pii_shield", None)  # makes `import pii_shield` fail
+    import app.main as main
+
+    with pytest.raises(ImportError):
+        importlib.reload(main)
+    monkeypatch.setattr(settings, "pii_shield", False)
+    importlib.reload(main)  # leave the module in a sane state for later tests
