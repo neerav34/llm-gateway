@@ -30,6 +30,14 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="LLM Gateway", version="0.5.0", lifespan=lifespan)
 
+if settings.pii_shield:
+    # Imported lazily so the package is only needed when the flag is on. If it is missing the app
+    # refuses to start instead of silently running without protection.
+    from pii_shield import Shield
+    from pii_shield.middleware import PIIShieldMiddleware
+
+    app.add_middleware(PIIShieldMiddleware, shield=Shield(), paths=["/v1/chat/completions"])
+
 # Priority order: Groq first (fastest), OpenRouter as fallback.
 # llama.cpp joins as provider 3 in Day 5.
 router = Router([GroqProvider(), OpenRouterProvider()])
