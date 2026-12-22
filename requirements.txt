@@ -3,3 +3,5 @@ uvicorn==0.33.0
 httpx==0.28.1
 pydantic==2.10.6
 pydantic-settings==2.8.1
+# PII shield (optional at runtime via PII_SHIELD=on). Pinned to a commit so builds are reproducible.
+pii-shield-india @ git+https://github.com/neerav34/pii-shield-india.git@017dcbab7a47a861f15035a2da7d0163786e1894

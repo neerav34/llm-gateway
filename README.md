@@ -154,7 +154,6 @@ IFSC, email) from chat requests, and put them back in responses, including strea
 nothing changes.
 
 ```bash
-.venv/bin/pip install <pii-shield-india>   # not in requirements.txt on purpose, see below
 PII_SHIELD=on .venv/bin/uvicorn app.main:app
 ```
 
@@ -165,8 +164,9 @@ start rather than run unprotected. Redaction is rule-based: it misses names and 
 anything the rules skip, so this reduces exposure; it is not a compliance guarantee. See the
 package's `docs/THREAT_MODEL.md`.
 
-`requirements.txt` does not list the package yet, so the Render build cannot break. Add it there
-once it can be installed from a public index or a reachable URL.
+The package is installed from `requirements.txt`, pinned to a commit of the public repo so builds
+are reproducible. To upgrade, change the commit in that line and run the tests. It is installed
+even when the flag is off (it is only imported when the flag is on).
 
 ## Tests
 
@@ -177,7 +177,7 @@ once it can be installed from a public index or a reachable URL.
 
 The suite stubs the providers, Redis and the vector store, uses a temporary usage database and
 fails on any real HTTP call. Behaviour tests run twice, with the shield off and on, and must pass
-identically; the shield-specific tests run when the package is installed.
+identically, together with the shield-specific tests.
 
 ## Endpoints
 
