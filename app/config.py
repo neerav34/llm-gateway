@@ -38,6 +38,11 @@ class Settings(BaseSettings):
     # SQLite file for per-key token/cost tracking
     usage_db_path: str = "usage.db"
 
+    # Redact Indian PII (Aadhaar, PAN, mobile, UPI, IFSC, email) from chat requests before they
+    # reach the cache, vector store or providers, and restore it in responses. Off by default.
+    # Needs the pii-shield-india package installed; see README.
+    pii_shield: bool = False
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
 

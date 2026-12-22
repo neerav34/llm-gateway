@@ -145,6 +145,40 @@ Only `GROQ_API_KEY` is strictly required to serve requests; without Upstash
 credentials the gateway runs with caching and rate limiting disabled (fail-open
 by design). Deploys to Render via [render.yaml](render.yaml) blueprint.
 
+## Optional PII shield
+
+Set `PII_SHIELD=on` to redact Indian personal identifiers (Aadhaar, PAN, mobile numbers, UPI IDs,
+IFSC, email) from chat requests, and put them back in responses, including streamed ones. It uses
+[pii-shield-india](https://github.com/neerav34/pii-shield-india) as an ASGI middleware around
+`POST /v1/chat/completions`. **Off by default**: with the flag off the package is not imported and
+nothing changes.
+
+```bash
+PII_SHIELD=on .venv/bin/uvicorn app.main:app
+```
+
+What changes when it is on: the exact-match cache (Redis), the semantic cache (Upstash Vector) and
+the providers only ever see tokens such as `[PAN_1]`, never the values. A cached answer is restored
+with each caller's own values. If the flag is on and the package is missing, the app refuses to
+start rather than run unprotected. Redaction is rule-based: it misses names and addresses and
+anything the rules skip, so this reduces exposure; it is not a compliance guarantee. See the
+package's `docs/THREAT_MODEL.md`.
+
+The package is installed from `requirements.txt`, pinned to a commit of the public repo so builds
+are reproducible. To upgrade, change the commit in that line and run the tests. It is installed
+even when the flag is off (it is only imported when the flag is on).
+
+## Tests
+
+```bash
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/pytest
+```
+
+The suite stubs the providers, Redis and the vector store, uses a temporary usage database and
+fails on any real HTTP call. Behaviour tests run twice, with the shield off and on, and must pass
+identically, together with the shield-specific tests.
+
 ## Endpoints
 
 | Route | What |
