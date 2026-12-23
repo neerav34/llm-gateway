@@ -57,6 +57,28 @@ class OpenAICompatProvider(Provider):
     def _check_body(self, data: Dict[str, Any]) -> None:
         """Hook: subclasses may reject error-shaped 200 responses."""
 
+    async def check_model(self) -> Dict[str, Any]:
+        """Is our configured default model still served? Never raises: a failed check is a result."""
+        result = {"provider": self.name, "model": self.default_model, "ok": False, "detail": ""}
+        if not self.api_key:
+            result["detail"] = "API key is not configured"
+            return result
+        try:
+            resp = await http.client().get(
+                f"{self.base_url}/models", headers=self._headers(), timeout=10.0
+            )
+            if resp.status_code != 200:
+                result["detail"] = f"GET /models returned HTTP {resp.status_code}"
+                return result
+            ids = {m.get("id") for m in resp.json().get("data", []) if isinstance(m, dict)}
+        except Exception as exc:  # network, bad JSON, ...: report, don't crash the caller
+            result["detail"] = f"could not list models: {type(exc).__name__}"
+            return result
+        result["ok"] = self.default_model in ids
+        if not result["ok"]:
+            result["detail"] = f"model {self.default_model!r} is not served by {self.name}"
+        return result
+
     async def chat_completion(self, request: ChatCompletionRequest) -> Dict[str, Any]:
         self._require_key()
         try:

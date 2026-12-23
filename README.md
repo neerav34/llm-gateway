@@ -186,6 +186,7 @@ identically, together with the shield-specific tests.
 | `POST /v1/chat/completions` | OpenAI-compatible chat, streaming supported |
 | `GET /v1/usage?api_key=` | Month-to-date tokens + estimated cost per key |
 | `GET /health` | Liveness |
+| `GET /health/providers` | Does each provider still serve its configured model? (calls the providers; cached 30s). The same check runs at startup and logs a warning on failure. |
 
 Response headers on every completion: `X-Gateway-Provider`,
 `X-Gateway-Cache` (HIT/SEMANTIC-HIT/MISS/BYPASS), `X-Gateway-Latency-Ms`,
