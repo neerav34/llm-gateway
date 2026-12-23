@@ -6,11 +6,11 @@ class Settings(BaseSettings):
 
     groq_api_key: str = ""
     groq_base_url: str = "https://api.groq.com/openai/v1"
-    groq_default_model: str = "llama-3.1-8b-instant"
+    groq_default_model: str = "openai/gpt-oss-20b"
 
     openrouter_api_key: str = ""
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
-    openrouter_default_model: str = "nvidia/nemotron-nano-9b-v2:free"
+    openrouter_default_model: str = "google/gemma-4-31b-it:free"
 
     # Seconds to wait for a provider before giving up (fallback trigger in Day 2)
     provider_timeout: float = 30.0
