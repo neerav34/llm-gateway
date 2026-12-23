@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 import time
@@ -23,10 +24,35 @@ from app.usage import UsageTracker
 
 logging.basicConfig(level=logging.INFO)
 
+logger = logging.getLogger("gateway")
+
+
+_provider_check = {"at": 0.0, "results": []}
+
+
+async def check_providers() -> list:
+    # 30s cache: /health/providers is public and must not become a way to hammer the providers
+    if time.monotonic() - _provider_check["at"] > 30:
+        _provider_check["results"] = list(
+            await asyncio.gather(*(p.check_model() for p in router.providers))
+        )
+        _provider_check["at"] = time.monotonic()
+    return _provider_check["results"]
+
+
+async def warn_on_bad_models() -> None:
+    for r in await check_providers():
+        if not r["ok"]:
+            logger.warning("provider %s model check failed: %s", r["provider"], r["detail"])
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await http.startup()
+    # Background, so a slow provider never delays startup; this only surfaces retired models in logs.
+    task = asyncio.create_task(warn_on_bad_models())
     yield
+    task.cancel()
     await http.shutdown()
 
 
@@ -68,6 +94,13 @@ def month_start_ts() -> float:
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+
+
+@app.get("/health/providers")
+async def health_providers():
+    """On-demand: does each provider still serve its configured model? Calls the providers."""
+    results = await check_providers()
+    return {"ok": all(r["ok"] for r in results), "providers": results}
 
 
 # Password-gated internal doc. The file is AES-GCM encrypted client-side
