@@ -9,6 +9,9 @@ from app.config import settings
 PRICING = {
     "llama-3.1-8b-instant": (0.05, 0.08),
     "llama-3.3-70b-versatile": (0.59, 0.79),
+    # Groq models page (checked 2026-12-24): $0.075 in / $0.30 out. An older Groq docs page
+    # still shows $0.17 / $0.36; verify at console.groq.com before trusting the estimate.
+    "openai/gpt-oss-20b": (0.075, 0.30),
 }
 
 _SCHEMA = """
